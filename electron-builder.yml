@@ -1,0 +1,32 @@
+appId: id.my.sandiana.sea
+productName: SEA
+copyright: "@Copyright Fajar Umarsandi (http://sandiana.my.id)"
+npmRebuild: false
+afterPack: scripts/after-pack.cjs
+directories:
+  output: dist
+  buildResources: build
+files:
+  - electron/**/*
+  - package.json
+mac:
+  category: public.app-category.utilities
+  icon: build/icon.png
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+dmg:
+  title: SEA - Cloud Ocean Gateway
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
