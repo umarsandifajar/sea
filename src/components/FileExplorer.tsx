@@ -21,6 +21,9 @@ import {
   Upload,
   Loader2,
   CloudUpload,
+  Download,
+  Eye,
+  Maximize2,
 } from "lucide-react";
 import {
   CloudAccount,
@@ -101,7 +104,13 @@ export function FileExplorer({
   );
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [pendingUploadFiles, setPendingUploadFiles] = useState<File[]>([]);
+  const [previewItem, setPreviewItem] = useState<StorageItem | null>(null);
+  const [previewLoadedId, setPreviewLoadedId] = useState<string | null>(null);
+  const [previewErrorId, setPreviewErrorId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const getDownloadUrl = (itemId: string, inline = false) =>
+    `/api/files/download?id=${encodeURIComponent(itemId)}${inline ? "&inline=1" : ""}`;
 
   const categoryLabels: Record<FileCategory, string> = {
     video: t.catVideo,
@@ -572,6 +581,25 @@ export function FileExplorer({
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="inline-flex items-center gap-1">
+                              {!item.isFolder && item.category === "photo" && (
+                                <button
+                                  onClick={() => setPreviewItem(item)}
+                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-teal-500/15 hover:text-teal-300"
+                                  title={t.previewImageBtn}
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                              {!item.isFolder && (
+                                <a
+                                  href={getDownloadUrl(item.id)}
+                                  download={item.name}
+                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-500/15 hover:text-emerald-300"
+                                  title={t.downloadBtn}
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                </a>
+                              )}
                               {!item.isFolder && (
                                 <button
                                   onClick={() => onOpenTransfer([item.id])}
@@ -623,11 +651,15 @@ export function FileExplorer({
                       />
                     </div>
                     <button
-                      onClick={() =>
-                        item.isFolder
-                          ? setCurrentFolderId(item.id)
-                          : setInspectedId(item.id)
-                      }
+                      onClick={() => {
+                        if (item.isFolder) {
+                          setCurrentFolderId(item.id);
+                        } else if (item.category === "photo") {
+                          setPreviewItem(item);
+                        } else {
+                          setInspectedId(item.id);
+                        }
+                      }}
                       className="mt-3 block w-full text-left"
                     >
                       <p className="truncate text-sm font-medium text-white group-hover:text-sky-300">
@@ -640,13 +672,32 @@ export function FileExplorer({
                     <div className="mt-3 flex items-center justify-between border-t border-slate-800/80 pt-2.5">
                       <ProviderBadge provider={item.provider} label={acc?.label} />
                       {!item.isFolder && (
-                        <button
-                          onClick={() => onOpenTransfer([item.id])}
-                          className="rounded-lg p-1 text-slate-400 hover:bg-sky-500/15 hover:text-sky-300"
-                          title={t.moveCopyCrossCloud}
-                        >
-                          <ArrowRightLeft className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          {item.category === "photo" && (
+                            <button
+                              onClick={() => setPreviewItem(item)}
+                              className="rounded-lg p-1 text-slate-400 hover:bg-teal-500/15 hover:text-teal-300"
+                              title={t.previewImageBtn}
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          <a
+                            href={getDownloadUrl(item.id)}
+                            download={item.name}
+                            className="rounded-lg p-1 text-slate-400 hover:bg-emerald-500/15 hover:text-emerald-300"
+                            title={t.downloadBtn}
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                          </a>
+                          <button
+                            onClick={() => onOpenTransfer([item.id])}
+                            className="rounded-lg p-1 text-slate-400 hover:bg-sky-500/15 hover:text-sky-300"
+                            title={t.moveCopyCrossCloud}
+                          >
+                            <ArrowRightLeft className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -673,6 +724,39 @@ export function FileExplorer({
             </div>
 
             <div className="mt-4 space-y-3 text-xs">
+              {!inspectedItem.isFolder && inspectedItem.category === "photo" && (
+                <div className="group relative overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+                  {previewErrorId === inspectedItem.id ? (
+                    <div className="flex h-36 items-center justify-center px-3 text-center text-[11px] text-slate-500">
+                      {t.imagePreviewUnavailable}
+                    </div>
+                  ) : (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={getDownloadUrl(inspectedItem.id, true)}
+                        alt={inspectedItem.name}
+                        onLoad={() => setPreviewLoadedId(inspectedItem.id)}
+                        onError={() => setPreviewErrorId(inspectedItem.id)}
+                        className="max-h-52 w-full object-contain bg-slate-950"
+                      />
+                      {previewLoadedId !== inspectedItem.id && (
+                        <div className="py-2 text-center text-[11px] text-slate-500">
+                          {t.imagePreviewLoading}
+                        </div>
+                      )}
+                      <button
+                        onClick={() => setPreviewItem(inspectedItem)}
+                        className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-lg bg-black/70 px-2 py-1 text-[10px] font-medium text-white opacity-0 transition group-hover:opacity-100"
+                      >
+                        <Maximize2 className="h-3 w-3" />
+                        {t.previewImageBtn}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+
               <div>
                 <p className="text-slate-500">{t.fieldName}</p>
                 <p className="mt-0.5 break-all font-medium text-white">{inspectedItem.name}</p>
@@ -715,6 +799,16 @@ export function FileExplorer({
             </div>
 
             <div className="mt-5 flex flex-col gap-2 border-t border-slate-800 pt-4">
+              {!inspectedItem.isFolder && (
+                <a
+                  href={getDownloadUrl(inspectedItem.id)}
+                  download={inspectedItem.name}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {t.downloadBtn}
+                </a>
+              )}
               {!inspectedItem.isFolder && (
                 <button
                   onClick={() => onOpenTransfer([inspectedItem.id])}
@@ -799,6 +893,62 @@ export function FileExplorer({
           >
             <X className="h-4 w-4" />
           </button>
+        </div>
+      )}
+
+      {/* Image Preview Lightbox Modal */}
+      {previewItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setPreviewItem(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#0B1320] shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-white">
+                  {previewItem.name}
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  {formatBytes(previewItem.sizeBytes)} • {previewItem.path}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href={getDownloadUrl(previewItem.id)}
+                  download={previewItem.name}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {t.downloadBtn}
+                </a>
+                <button
+                  onClick={() => setPreviewItem(null)}
+                  className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-1 items-center justify-center overflow-auto bg-[#050A12] p-4">
+              {previewErrorId === previewItem.id ? (
+                <p className="py-12 text-xs text-slate-400">
+                  {t.imagePreviewUnavailable}
+                </p>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={getDownloadUrl(previewItem.id, true)}
+                  alt={previewItem.name}
+                  onError={() => setPreviewErrorId(previewItem.id)}
+                  className="max-h-[72vh] w-auto rounded-lg object-contain"
+                />
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

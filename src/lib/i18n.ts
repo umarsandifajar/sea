@@ -170,6 +170,12 @@ export interface Translations {
   uploadSuccessToast: string;
   uploadFailedToast: string;
 
+  // Download & Image Preview
+  downloadBtn: string;
+  previewImageBtn: string;
+  imagePreviewLoading: string;
+  imagePreviewUnavailable: string;
+
   // Updates & Version
   updatesTitle: string;
   updatesSubtitle: string;
@@ -368,6 +374,11 @@ export const DICTIONARY: Record<Language, Translations> = {
     uploadSuccessToast: "Uploaded successfully:",
     uploadFailedToast: "Upload failed:",
 
+    downloadBtn: "Download",
+    previewImageBtn: "Preview",
+    imagePreviewLoading: "Loading image preview...",
+    imagePreviewUnavailable: "Preview unavailable for this file.",
+
     updatesTitle: "App Updates (GitHub Releases)",
     updatesSubtitle: "Check your GitHub repository for newer SEA releases (.dmg / .exe).",
     currentVersionLabel: "Installed Version",
@@ -561,6 +572,11 @@ export const DICTIONARY: Record<Language, Translations> = {
     chooseUploadTargetTitle: "Pilih akun cloud tujuan upload",
     uploadSuccessToast: "Berhasil di-upload:",
     uploadFailedToast: "Gagal upload:",
+
+    downloadBtn: "Unduh",
+    previewImageBtn: "Pratinjau",
+    imagePreviewLoading: "Memuat pratinjau gambar...",
+    imagePreviewUnavailable: "Pratinjau tidak tersedia untuk file ini.",
 
     updatesTitle: "Pembaruan Aplikasi (GitHub Releases)",
     updatesSubtitle: "Periksa repositori GitHub untuk versi rilis SEA terbaru (.dmg / .exe).",
